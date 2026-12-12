@@ -1,7 +1,6 @@
 use normalize_path::NormalizePath;
 use regex::Regex;
 use std::{
-    collections::HashMap,
     env::current_dir,
     fs::{self},
     path::{Path, PathBuf},
@@ -16,6 +15,7 @@ use crate::{
             InternalExecutableDefinition, InternalExecutableDefinitionInput,
         },
     },
+    internal_commands::internal_registry::InternalRegistry,
     internal_filesystem::file_builder::FileBuilder,
     logger::logger::Logger,
     repokit::{repokit_runtime::RepoKitRuntime, repokit_template::RepoKitTemplate},
@@ -25,6 +25,7 @@ use crate::{
 static NULL_ARGS_REGEX: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?m)\n^(\s+"args": null)$"#).unwrap());
 
+#[derive(Clone)]
 pub struct RegisterCommand {
     pub definition: InternalExecutableDefinition,
 }
@@ -34,6 +35,7 @@ impl RegisterCommand {
         RegisterCommand {
             definition: InternalExecutableDefinition::define(InternalExecutableDefinitionInput {
                 name: "register",
+                short: "r",
                 description: "Creates new Repokit commands",
                 args: [
                     (
@@ -146,7 +148,7 @@ impl RegisterCommand {
 }
 
 impl InternalExecutable for RegisterCommand {
-    fn run(&self, args: Vec<String>, _: &HashMap<String, Box<dyn InternalExecutable>>) {
+    fn run(&self, args: Vec<String>, _: &InternalRegistry) {
         let (command_path, template_name) = self.parse_command_args(args);
         let default_template = RepoKitRuntime::with_runtime(|runtime| {
             if !template_name.is_empty() {

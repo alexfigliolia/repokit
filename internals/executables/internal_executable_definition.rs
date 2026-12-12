@@ -3,12 +3,14 @@ use std::collections::HashMap;
 #[derive(Clone)]
 pub struct InternalExecutableDefinition {
     pub name: String,
+    pub short: String,
     pub description: String,
     pub args: Option<HashMap<String, String>>,
 }
 
 pub struct InternalExecutableDefinitionInput<'a, const N: usize> {
     pub name: &'a str,
+    pub short: &'a str,
     pub description: &'a str,
     pub args: [(&'a str, &'a str); N],
 }
@@ -19,11 +21,13 @@ impl InternalExecutableDefinition {
     ) -> InternalExecutableDefinition {
         let InternalExecutableDefinitionInput {
             name,
+            short,
             description,
             args,
         } = definition;
         InternalExecutableDefinition {
             name: String::from(name),
+            short: String::from(short),
             description: String::from(description),
             args: InternalExecutableDefinition::args(args),
         }

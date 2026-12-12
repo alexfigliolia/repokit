@@ -951,6 +951,7 @@ version = "5.5.1"
 dependencies = [
  "alphanumeric-sort",
  "colored",
+ "dyn-clone",
  "futures",
  "ignore",
  "inquire",

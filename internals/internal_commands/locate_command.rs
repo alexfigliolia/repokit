@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 
 use crate::{
     executables::{
@@ -7,11 +6,13 @@ use crate::{
             InternalExecutableDefinition, InternalExecutableDefinitionInput,
         },
     },
+    internal_commands::internal_registry::InternalRegistry,
     logger::logger::Logger,
     repokit::repokit_runtime::RepoKitRuntime,
     validations::command_validations::CommandValidations,
 };
 
+#[derive(Clone)]
 pub struct LocateCommand {
     pub definition: InternalExecutableDefinition,
 }
@@ -21,6 +22,7 @@ impl LocateCommand {
         LocateCommand {
             definition: InternalExecutableDefinition::define(InternalExecutableDefinitionInput {
                 name: "locate",
+                short: "lo",
                 description: "Locates command definitions",
                 args: [("<name>", "The name of a registered command")],
             }),
@@ -48,7 +50,7 @@ impl LocateCommand {
 }
 
 impl InternalExecutable for LocateCommand {
-    fn run(&self, args: Vec<String>, _: &HashMap<String, Box<dyn InternalExecutable>>) {
+    fn run(&self, args: Vec<String>, _: &InternalRegistry) {
         if args.is_empty() {
             Logger::exit_with_info("Please specify a command to locate");
         }

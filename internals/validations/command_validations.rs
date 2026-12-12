@@ -2,9 +2,12 @@ use std::collections::HashMap;
 
 use crate::{
     context::typescript_library_installation::CONFIG_FILE_NAME,
-    executables::internal_executable::InternalExecutable,
+    executables::{
+        internal_executable::InternalExecutable,
+        internal_executable_definition::InternalExecutableDefinition,
+    },
     file_walker::file_walker::FileWalker,
-    internal_commands::internal_registry::InternalCommandRegistry,
+    internal_commands::internal_registry::{InternalCommandRegistry, InternalRegistry},
     logger::logger::Logger,
     repokit::{repokit_command::RepoKitCommand, repokit_runtime::RepoKitRuntime},
 };
@@ -12,7 +15,7 @@ use crate::{
 pub struct CommandValidations;
 
 impl CommandValidations {
-    pub fn collect_and_validate_internals() -> HashMap<String, Box<dyn InternalExecutable>> {
+    pub fn collect_and_validate_internals() -> InternalRegistry {
         let internals = InternalCommandRegistry::new().get_all();
         CommandValidations::detect_collisions_between_internals_and_root_commands(&internals);
         internals
@@ -31,11 +34,11 @@ impl CommandValidations {
     }
 
     pub fn detect_collisions_between_internals_and_externals(
-        internals: &HashMap<String, Box<dyn InternalExecutable>>,
+        internals: &InternalRegistry,
         externals: &HashMap<String, RepoKitCommand>,
     ) {
         for (name, command) in externals {
-            if internals.contains_key(name) {
+            if internals.has(name) {
                 Logger::info(
                     format!(
                         "I encountered a command named {} that conflicts with one of my internals",
@@ -50,12 +53,13 @@ impl CommandValidations {
         }
     }
 
-    fn detect_collisions_between_internals_and_root_commands(
-        internals: &HashMap<String, Box<dyn InternalExecutable>>,
-    ) {
-        for name in internals.keys() {
+    fn detect_collisions_between_internals_and_root_commands(internals: &InternalRegistry) {
+        for name in &internals.command_names {
+            let &InternalExecutableDefinition { name, short, .. } =
+                &internals.get_command(name).unwrap().get_definition();
             if RepoKitRuntime::with_runtime(|runtime| {
                 runtime.configuration.commands.contains_key(name)
+                    || runtime.configuration.commands.contains_key(short)
             }) {
                 Logger::info(
                     format!(

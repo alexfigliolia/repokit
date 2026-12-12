@@ -1,4 +1,4 @@
-use std::{collections::HashMap, path::Path};
+use std::path::Path;
 
 use alphanumeric_sort::sort_str_slice;
 use colored::Colorize;
@@ -12,13 +12,14 @@ use crate::{
         },
     },
     executor::executor::Executor,
-    internal_commands::help::Help,
+    internal_commands::{help::Help, internal_registry::InternalRegistry},
     logger::logger::Logger,
     prompts::{bold_option::BoldOption, command_scope::CommandScope, inquire_theme::InquireTheme},
     repokit::repokit_runtime::RepoKitRuntime,
     validations::command_validations::CommandValidations,
 };
 
+#[derive(Clone)]
 pub struct Interactive {
     pub definition: InternalExecutableDefinition,
 }
@@ -28,6 +29,7 @@ impl Interactive {
         Interactive {
             definition: InternalExecutableDefinition::define(InternalExecutableDefinitionInput {
                 name: "interactive",
+                short: "it",
                 description: "Opens your repokit command library in interactive mode",
                 args: [],
             }),
@@ -53,16 +55,12 @@ impl Interactive {
         result
     }
 
-    pub fn to_options(
-        &self,
-        scope: CommandScope,
-        internals: &HashMap<String, Box<dyn InternalExecutable>>,
-    ) -> Vec<String> {
+    pub fn to_options(&self, scope: CommandScope, internals: &InternalRegistry) -> Vec<String> {
         let mut options: Vec<String> = Vec::new();
         match scope {
             CommandScope::Internal => {
-                for key in internals.keys() {
-                    options.push(key.to_owned())
+                for name in &internals.command_names {
+                    options.push(name.to_owned())
                 }
             }
             CommandScope::Root => {
@@ -96,12 +94,8 @@ impl Interactive {
         options
     }
 
-    pub fn execute_internal_command(
-        &self,
-        command: &str,
-        internals: &HashMap<String, Box<dyn InternalExecutable>>,
-    ) {
-        if let Some(definition) = internals.get(command) {
+    pub fn execute_internal_command(&self, command: &str, internals: &InternalRegistry) {
+        if let Some(definition) = internals.get_command(command) {
             self.define(command);
             definition.help();
             println!();
@@ -182,7 +176,7 @@ impl Interactive {
 }
 
 impl InternalExecutable for Interactive {
-    fn run(&self, _args: Vec<String>, internals: &HashMap<String, Box<dyn InternalExecutable>>) {
+    fn run(&self, _args: Vec<String>, internals: &InternalRegistry) {
         if let Ok(desired_scope) = self.prompt_scope() {
             let mut options = self.to_options(desired_scope, internals);
             sort_str_slice(&mut options);

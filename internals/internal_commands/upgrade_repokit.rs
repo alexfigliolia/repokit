@@ -1,4 +1,4 @@
-use std::{collections::HashMap, path::PathBuf, sync::LazyLock};
+use std::{path::PathBuf, sync::LazyLock};
 
 use crate::{
     context::{
@@ -12,7 +12,7 @@ use crate::{
         },
     },
     executor::executor::Executor,
-    internal_commands::list_version::REPOKIT_VERSION,
+    internal_commands::{internal_registry::InternalRegistry, list_version::REPOKIT_VERSION},
     logger::logger::Logger,
     repokit::repokit_runtime::RepoKitRuntime,
 };
@@ -20,6 +20,7 @@ use crate::{
 pub static REPOKIT_PACKAGE: LazyLock<String> =
     LazyLock::new(|| format!("{}@latest", *PACKAGE_NAME));
 
+#[derive(Clone)]
 pub struct UpgradeRepoKit {
     pub definition: InternalExecutableDefinition,
 }
@@ -29,6 +30,7 @@ impl UpgradeRepoKit {
         UpgradeRepoKit {
             definition: InternalExecutableDefinition::define(InternalExecutableDefinitionInput {
                 name: "upgrade",
+                short: "u",
                 description: "Upgrades your installation of repokit to the latest stable version",
                 args: [],
             }),
@@ -52,7 +54,7 @@ impl UpgradeRepoKit {
 }
 
 impl InternalExecutable for UpgradeRepoKit {
-    fn run(&self, _: Vec<String>, _: &HashMap<String, Box<dyn InternalExecutable>>) {
+    fn run(&self, _: Vec<String>, _: &InternalRegistry) {
         Logger::info("Upgrading installation");
         RepoKitRuntime::with_runtime(|runtime| {
             if UpgradeRepoKit::install_latest_repokit(

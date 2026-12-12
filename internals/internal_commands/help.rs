@@ -8,6 +8,7 @@ use crate::{
         internal_executable::InternalExecutable,
         internal_executable_definition::InternalExecutableDefinition,
     },
+    internal_commands::internal_registry::InternalRegistry,
     logger::logger::Logger,
     repokit::{
         command_definition::CommandDefinition, repokit_command::RepoKitCommand,
@@ -19,10 +20,7 @@ use crate::{
 pub struct Help;
 
 impl Help {
-    pub fn list_all(
-        internals: &HashMap<String, Box<dyn InternalExecutable>>,
-        _externals: &HashMap<String, RepoKitCommand>,
-    ) {
+    pub fn list_all(internals: &InternalRegistry, _externals: &HashMap<String, RepoKitCommand>) {
         Help::log_internal_commands(internals);
         Logger::info("Execute any command by running:");
         Logger::log_file_path(&Logger::with_theme(|theme| {
@@ -36,12 +34,17 @@ impl Help {
     }
 
     pub fn log_internal_command(command: &InternalExecutableDefinition) {
-        Help::log_command_name_and_description(&command.name, &command.description, None);
+        Help::log_command_name_and_description(
+            &command.name,
+            Some(&command.short),
+            &command.description,
+            None,
+        );
         Help::log_args(&command.args, None);
     }
 
     pub fn log_root_command(command: &RootCommand) {
-        Help::log_command_name_and_description(&command.name, &command.description, None);
+        Help::log_command_name_and_description(&command.name, None, &command.description, None);
         Help::log_args(&command.args, None)
     }
 
@@ -69,7 +72,7 @@ impl Help {
     }
 
     pub fn log_external_command(command: &RepoKitCommand) {
-        Help::log_command_name_and_description(&command.name, &command.description, None);
+        Help::log_command_name_and_description(&command.name, None, &command.description, None);
         println!();
         Help::log_external_subcommands(&command.commands, 6);
         if !command.owner.is_empty() {
@@ -98,7 +101,7 @@ impl Help {
         }
     }
 
-    pub fn log_internal_commands(internals: &HashMap<String, Box<dyn InternalExecutable>>) {
+    pub fn log_internal_commands(internals: &InternalRegistry) {
         if internals.is_empty() {
             return;
         }
@@ -165,16 +168,27 @@ impl Help {
 
     fn log_command_name_and_description(
         name: &str,
+        short: Option<&str>,
         description: &str,
         runtime_theme: Option<&Theme>,
     ) {
         let printer = |theme: &Theme| {
-            println!(
-                "{}{} {}",
-                Logger::indent(Some(3)),
-                theme.command(name),
-                theme.description(description),
-            );
+            if let Some(short_alias) = short {
+                println!(
+                    "{}{} {} {}",
+                    Logger::indent(Some(3)),
+                    theme.command(name),
+                    theme.command(&format!("({short_alias})")),
+                    theme.description(description),
+                );
+            } else {
+                println!(
+                    "{}{} {}",
+                    Logger::indent(Some(3)),
+                    theme.command(name),
+                    theme.description(description),
+                );
+            }
         };
         if let Some(theme) = runtime_theme {
             return printer(theme);
@@ -197,12 +211,13 @@ impl Help {
         });
     }
 
-    fn sort_internal(
-        commands: &HashMap<String, Box<dyn InternalExecutable>>,
-    ) -> Vec<&Box<dyn InternalExecutable>> {
-        let mut vector: Vec<&Box<dyn InternalExecutable>> = commands.values().collect();
-        sort_slice_by_str_key(&mut vector, |x| &x.get_definition().name);
+    fn sort_internal(commands: &InternalRegistry) -> Vec<&Box<dyn InternalExecutable>> {
+        let mut vector = commands.all_names();
+        sort_str_slice(&mut vector);
         vector
+            .iter()
+            .map(|name| commands.get_command(name).unwrap())
+            .collect()
     }
 
     fn sort_external(commands: &HashMap<String, RepoKitCommand>) -> Vec<&RepoKitCommand> {

@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 
 use alphanumeric_sort::sort_str_slice;
 use colored::Colorize;
@@ -11,10 +10,12 @@ use crate::{
             InternalExecutableDefinition, InternalExecutableDefinitionInput,
         },
     },
+    internal_commands::internal_registry::InternalRegistry,
     logger::logger::Logger,
     repokit::repokit_runtime::RepoKitRuntime,
 };
 
+#[derive(Clone)]
 pub struct ListThemes {
     pub definition: InternalExecutableDefinition,
 }
@@ -24,6 +25,7 @@ impl ListThemes {
         ListThemes {
             definition: InternalExecutableDefinition::define(InternalExecutableDefinitionInput {
                 name: "themes",
+                short: "t",
                 description: "Lists your repositories available themes",
                 args: [(
                     "(--set | -s)",
@@ -65,7 +67,7 @@ impl ListThemes {
 }
 
 impl InternalExecutable for ListThemes {
-    fn run(&self, args: Vec<String>, _: &HashMap<String, Box<dyn InternalExecutable>>) {
+    fn run(&self, args: Vec<String>, _: &InternalRegistry) {
         let argv = Argv::new(
             [ArgvOption {
                 name: "set",

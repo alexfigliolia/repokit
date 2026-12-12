@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use alphanumeric_sort::sort_str_slice;
 
@@ -9,10 +9,12 @@ use crate::{
             InternalExecutableDefinition, InternalExecutableDefinitionInput,
         },
     },
+    internal_commands::internal_registry::InternalRegistry,
     logger::logger::Logger,
     validations::command_validations::CommandValidations,
 };
 
+#[derive(Clone)]
 pub struct ListOwners {
     pub definition: InternalExecutableDefinition,
 }
@@ -22,6 +24,7 @@ impl ListOwners {
         ListOwners {
             definition: InternalExecutableDefinition::define(InternalExecutableDefinitionInput {
                 name: "owners",
+                short: "o",
                 description: "Lists all registered command owners",
                 args: [],
             }),
@@ -30,7 +33,7 @@ impl ListOwners {
 }
 
 impl InternalExecutable for ListOwners {
-    fn run(&self, _: Vec<String>, _: &HashMap<String, Box<dyn InternalExecutable>>) {
+    fn run(&self, _: Vec<String>, _: &InternalRegistry) {
         let registered_commands = CommandValidations::collect_and_validate_externals();
         Logger::info("Listing all command owners");
         let mut owners: HashSet<String> = HashSet::new();
