@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 
 use crate::{
     executables::{
@@ -7,11 +6,13 @@ use crate::{
             InternalExecutableDefinition, InternalExecutableDefinitionInput,
         },
     },
+    internal_commands::internal_registry::InternalRegistry,
     logger::logger::Logger,
 };
 
-pub static REPOKIT_VERSION: &str = "5.5.1";
+pub static REPOKIT_VERSION: &str = "5.5.2";
 
+#[derive(Clone)]
 pub struct ListVersion {
     pub definition: InternalExecutableDefinition,
 }
@@ -21,6 +22,7 @@ impl ListVersion {
         ListVersion {
             definition: InternalExecutableDefinition::define(InternalExecutableDefinitionInput {
                 name: "version",
+                short: "v",
                 description: "Lists the version of repokit running in this repository",
                 args: [],
             }),
@@ -29,7 +31,7 @@ impl ListVersion {
 }
 
 impl InternalExecutable for ListVersion {
-    fn run(&self, _: Vec<String>, _: &HashMap<String, Box<dyn InternalExecutable>>) {
+    fn run(&self, _: Vec<String>, _: &InternalRegistry) {
         Logger::info("Fetching the installed version of repokit");
         Logger::info(
             format!(

@@ -7,12 +7,13 @@ use crate::{
             InternalExecutableDefinition, InternalExecutableDefinitionInput,
         },
     },
-    internal_commands::help::Help,
+    internal_commands::{help::Help, internal_registry::InternalRegistry},
     logger::logger::Logger,
     repokit::{repokit_command::RepoKitCommand, repokit_runtime::RepoKitRuntime},
     validations::command_validations::CommandValidations,
 };
 
+#[derive(Clone)]
 pub struct ListCommands {
     pub definition: InternalExecutableDefinition,
 }
@@ -24,6 +25,7 @@ impl ListCommands {
         ListCommands {
             definition: InternalExecutableDefinition::define(InternalExecutableDefinitionInput {
                 name: "list",
+                short: "li",
                 description: "List commands based on their scope of definition",
                 args: [(
                     "<scope>",
@@ -40,7 +42,7 @@ impl ListCommands {
     fn exit_on_invalid_scope(&self) {
         Logger::exit_with_info(
             format!(
-                "Please specify a scope to list the commands of. Select one of {}",
+                "Please specify the scope of commands to list. Select one of {}",
                 Logger::with_theme(|theme| theme.highlight(SCOPES.join(" | ").as_str()))
             )
             .as_str(),
@@ -49,7 +51,7 @@ impl ListCommands {
 }
 
 impl InternalExecutable for ListCommands {
-    fn run(&self, args: Vec<String>, internals: &HashMap<String, Box<dyn InternalExecutable>>) {
+    fn run(&self, args: Vec<String>, internals: &InternalRegistry) {
         if args.is_empty() {
             return self.exit_on_invalid_scope();
         }

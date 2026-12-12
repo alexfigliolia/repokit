@@ -1,9 +1,8 @@
 use std::{collections::HashMap, env::args, path::Path};
 
 use crate::{
-    executables::internal_executable::InternalExecutable,
     executor::executor::Executor,
-    internal_commands::help::Help,
+    internal_commands::{help::Help, internal_registry::InternalRegistry},
     logger::logger::Logger,
     repokit::{repokit_command::RepoKitCommand, repokit_runtime::RepoKitRuntime},
     validations::command_validations::CommandValidations,
@@ -20,7 +19,7 @@ impl RepoKit {
     pub fn invoke(&self) {
         let (command, args) = self.parse();
         let internals = CommandValidations::collect_and_validate_internals();
-        if let Some(internal_command) = internals.get(&command) {
+        if let Some(internal_command) = internals.get_command(&command) {
             return internal_command.run(args, &internals);
         }
         RepoKitRuntime::with_runtime(|runtime| {
@@ -66,12 +65,7 @@ impl RepoKit {
         (command.clone(), args.to_vec())
     }
 
-    fn collect_and_validate(
-        &self,
-    ) -> (
-        HashMap<String, Box<dyn InternalExecutable>>,
-        HashMap<String, RepoKitCommand>,
-    ) {
+    fn collect_and_validate(&self) -> (InternalRegistry, HashMap<String, RepoKitCommand>) {
         let internals = CommandValidations::collect_and_validate_internals();
         let externals = CommandValidations::collect_and_validate_externals();
         CommandValidations::detect_collisions_between_internals_and_externals(
@@ -83,7 +77,7 @@ impl RepoKit {
     fn command_not_found(
         &self,
         command: &str,
-        internals: &HashMap<String, Box<dyn InternalExecutable>>,
+        internals: &InternalRegistry,
         externals: &HashMap<String, RepoKitCommand>,
     ) {
         Help::list_all(internals, externals);

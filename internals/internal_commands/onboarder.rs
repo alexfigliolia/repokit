@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 
 use crate::{
     executables::{
@@ -7,9 +6,11 @@ use crate::{
             InternalExecutableDefinition, InternalExecutableDefinitionInput,
         },
     },
+    internal_commands::internal_registry::InternalRegistry,
     logger::logger::Logger,
 };
 
+#[derive(Clone)]
 pub struct Onboarder {
     pub definition: InternalExecutableDefinition,
 }
@@ -19,6 +20,7 @@ impl Onboarder {
         Onboarder {
             definition: InternalExecutableDefinition::define(InternalExecutableDefinitionInput {
                 name: "onboard",
+                short: "on",
                 description: "Onboarding instructions for first time users",
                 args: [],
             }),
@@ -27,7 +29,7 @@ impl Onboarder {
 }
 
 impl InternalExecutable for Onboarder {
-    fn run(&self, _args: Vec<String>, _: &HashMap<String, Box<dyn InternalExecutable>>) {
+    fn run(&self, _args: Vec<String>, _: &InternalRegistry) {
         Logger::info(
             format!(
                 "Welcome to {}",

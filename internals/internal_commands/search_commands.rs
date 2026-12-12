@@ -8,7 +8,7 @@ use crate::{
             InternalExecutableDefinition, InternalExecutableDefinitionInput,
         },
     },
-    internal_commands::help::Help,
+    internal_commands::{help::Help, internal_registry::InternalRegistry},
     logger::logger::Logger,
     repokit::{
         command_definition::CommandDefinition, repokit_command::RepoKitCommand,
@@ -17,6 +17,7 @@ use crate::{
     validations::command_validations::CommandValidations,
 };
 
+#[derive(Clone)]
 pub struct SearchCommands {
     pub definition: InternalExecutableDefinition,
 }
@@ -26,6 +27,7 @@ impl SearchCommands {
         SearchCommands {
             definition: InternalExecutableDefinition::define(InternalExecutableDefinitionInput {
                 name: "search",
+                short: "s",
                 description: "Retrieve commands that match any search query",
                 args: [(
                     "<query>",
@@ -151,7 +153,7 @@ impl SearchCommands {
 }
 
 impl InternalExecutable for SearchCommands {
-    fn run(&self, args: Vec<String>, internals: &HashMap<String, Box<dyn InternalExecutable>>) {
+    fn run(&self, args: Vec<String>, internals: &InternalRegistry) {
         Logger::info("Searching commands");
         if args.is_empty() {
             Logger::exit_with_error("Please specify a search string to query with");
@@ -168,7 +170,8 @@ impl InternalExecutable for SearchCommands {
                 }
             }
         });
-        for (name, command) in internals {
+        for name in &internals.command_names {
+            let command = internals.get_command(name).unwrap();
             if self.search_internal(&query, command) {
                 internal_results.insert(name.clone(), command);
             }
