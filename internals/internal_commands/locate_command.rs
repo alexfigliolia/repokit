@@ -1,4 +1,3 @@
-
 use crate::{
     executables::{
         internal_executable::InternalExecutable,
@@ -67,7 +66,7 @@ impl InternalExecutable for LocateCommand {
         Logger::exit_with_error(
             format!(
                 "I could not find a command named {}",
-                Logger::with_theme(|theme| theme.highlight(command))
+                Logger::with_theme(|theme| theme.error_prefix(command))
             )
             .as_str(),
         );

@@ -1,32 +1,36 @@
 use colored::Color;
+use schemars::JsonSchema;
+use serde::Deserialize;
 
-use crate::themes::theme_inputs::ThemeInputColors;
-
-#[derive(Clone)]
-pub struct ThemeColors {
-    pub prefix_color: Color,
-    pub command_color: Color,
-    pub subcommand_color: Color,
-    pub arg_color: Color,
-    pub description_color: Color,
-    pub error_prefix_color: Color,
-    pub highlight_color: Color,
+#[derive(Debug, Deserialize, Clone, JsonSchema)]
+pub struct ThemeColorsType<T> {
+    #[serde(rename = "prefixColor")]
+    pub prefix_color: T,
+    #[serde(rename = "commandColor")]
+    pub command_color: T,
+    #[serde(rename = "subcommandColor")]
+    pub subcommand_color: T,
+    #[serde(rename = "argColor")]
+    pub arg_color: T,
+    #[serde(rename = "descriptionColor")]
+    pub description_color: T,
+    #[serde(rename = "errorPrefixColor")]
+    pub error_prefix_color: T,
+    #[serde(rename = "highlightColor")]
+    pub highlight_color: T,
 }
 
-impl ThemeColors {
-    pub fn from_options(input: ThemeInputColors) -> ThemeColors {
-        ThemeColors {
-            prefix_color: input.prefix_color.unwrap_or(Color::BrightMagenta),
-            command_color: input.command_color.unwrap_or(Color::BrightBlue),
-            subcommand_color: input.subcommand_color.unwrap_or(Color::BrightCyan),
-            arg_color: input.arg_color.unwrap_or(Color::Green),
-            description_color: input.description_color.unwrap_or(Color::TrueColor {
-                r: 128,
-                g: 128,
-                b: 128,
-            }),
-            error_prefix_color: input.error_prefix_color.unwrap_or(Color::Red),
-            highlight_color: input.highlight_color.unwrap_or(Color::BrightBlue),
-        }
-    }
+pub type ThemeColors = ThemeColorsType<Color>;
+pub type ThemeInputColors = ThemeColorsType<Option<Color>>;
+pub type RepoKitThemeColors = ThemeColorsType<Option<String>>;
+
+pub struct ThemeInput {
+    pub name: String,
+    pub colors: ThemeInputColors,
+}
+
+#[derive(Debug, Deserialize, Clone, JsonSchema)]
+pub struct RepoKitTheme {
+    pub name: String,
+    pub colors: RepoKitThemeColors,
 }

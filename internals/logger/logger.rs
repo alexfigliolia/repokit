@@ -12,7 +12,8 @@ use crate::themes::theme_registry::ThemeRegistry;
 static REGISTERED_NAME: LazyLock<Mutex<String>> =
     LazyLock::new(|| Mutex::new("Repokit".to_string()));
 
-static THEMES: LazyLock<Mutex<ThemeRegistry>> = LazyLock::new(|| Mutex::new(ThemeRegistry::new()));
+pub static THEMES_REGISTRY: LazyLock<Mutex<ThemeRegistry>> =
+    LazyLock::new(|| Mutex::new(ThemeRegistry::new()));
 
 pub struct Logger;
 
@@ -142,7 +143,7 @@ impl Logger {
     }
 
     pub fn with_registry<R>(func: impl Fn(MutexGuard<'_, ThemeRegistry>) -> R) -> R {
-        let registry = THEMES.lock().unwrap();
+        let registry = THEMES_REGISTRY.lock().unwrap();
         func(registry)
     }
 

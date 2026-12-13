@@ -1,4 +1,3 @@
-
 use alphanumeric_sort::sort_str_slice;
 use colored::Colorize;
 
@@ -84,8 +83,8 @@ impl InternalExecutable for ListThemes {
         if Logger::with_registry(|registry| !registry.has(&desired_theme)) {
             Logger::error(
                 format!(
-                    "I'm not aware of a theme named {}",
-                    Logger::with_theme(|theme| theme.highlight(&desired_theme))
+                    "I'm not aware of a theme named {}\n",
+                    Logger::with_theme(|theme| theme.error_prefix(&desired_theme))
                 )
                 .as_str(),
             );

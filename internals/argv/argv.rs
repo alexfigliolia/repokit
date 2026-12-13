@@ -112,14 +112,14 @@ impl Argv {
                     Logger::error(
                         format!(
                             "I encountered the flag {} more than once.",
-                            Logger::with_theme(|theme| theme.highlight(&flag)),
+                            Logger::with_theme(|theme| theme.error_prefix(&flag)),
                         )
                         .as_str(),
                     );
                     Logger::error(
                         format!(
                             "Short flags will default to the first letter of the option's name. If two options begin with the same letter, please specify the {} option for one of them.",
-                            Logger::with_theme(|theme| theme.highlight("short")),
+                            Logger::with_theme(|theme| theme.error_prefix("short")),
                         )
                         .as_str(),
                     );

@@ -2,10 +2,7 @@ use std::collections::HashMap;
 
 use crate::{
     context::typescript_library_installation::CONFIG_FILE_NAME,
-    executables::{
-        internal_executable::InternalExecutable,
-        internal_executable_definition::InternalExecutableDefinition,
-    },
+    executables::internal_executable_definition::InternalExecutableDefinition,
     file_walker::file_walker::FileWalker,
     internal_commands::internal_registry::{InternalCommandRegistry, InternalRegistry},
     logger::logger::Logger,
