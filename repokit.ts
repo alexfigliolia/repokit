@@ -1,4 +1,9 @@
-import { RepoKitCommand, RepoKitConfig, RepoKitTemplate } from "@repokit/core";
+import {
+  RepoKitCommand,
+  RepoKitConfig,
+  RepoKitTemplate,
+  RepoKitTheme,
+} from "@repokit/core";
 
 export const RepoKit = new RepoKitConfig({
   project: "Repokit",
@@ -41,6 +46,14 @@ export const RepoKit = new RepoKitConfig({
           command: "ibazel build //src/main:app",
           description: "Runs the current package in development mode",
         },
+      },
+    }),
+  ],
+  themes: [
+    new RepoKitTheme({
+      name: "test-theme",
+      colors: {
+        prefixColor: "rgb(165, 140, 253)",
       },
     }),
   ],

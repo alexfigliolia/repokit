@@ -1,8 +1,8 @@
 use colored::{Color, ColoredString, Colorize};
 
 use crate::themes::{
-    theme_colors::ThemeColors,
-    theme_inputs::{RepoKitTheme, ThemeInput, ThemeInputColors},
+    built_in_themes::default::DEFAULT,
+    theme_colors::{RepoKitTheme, ThemeColors, ThemeInput, ThemeInputColors},
 };
 
 #[derive(Clone)]
@@ -16,21 +16,25 @@ impl Theme {
         Theme {
             name: input.name,
             colors: ThemeColors {
-                prefix_color: input.colors.prefix_color.unwrap_or(Color::BrightMagenta),
-                command_color: input.colors.command_color.unwrap_or(Color::BrightBlue),
-                subcommand_color: input.colors.subcommand_color.unwrap_or(Color::TrueColor {
-                    r: 175,
-                    g: 247,
-                    b: 7,
-                }),
-                arg_color: input.colors.arg_color.unwrap_or(Color::Green),
-                description_color: input.colors.description_color.unwrap_or(Color::TrueColor {
-                    r: 128,
-                    g: 128,
-                    b: 128,
-                }),
-                error_prefix_color: input.colors.error_prefix_color.unwrap_or(Color::Red),
-                highlight_color: input.colors.highlight_color.unwrap_or(Color::BrightBlue),
+                prefix_color: input.colors.prefix_color.unwrap_or(DEFAULT.prefix_color),
+                command_color: input.colors.command_color.unwrap_or(DEFAULT.command_color),
+                subcommand_color: input
+                    .colors
+                    .subcommand_color
+                    .unwrap_or(DEFAULT.subcommand_color),
+                arg_color: input.colors.arg_color.unwrap_or(DEFAULT.arg_color),
+                description_color: input
+                    .colors
+                    .description_color
+                    .unwrap_or(DEFAULT.description_color),
+                error_prefix_color: input
+                    .colors
+                    .error_prefix_color
+                    .unwrap_or(DEFAULT.error_prefix_color),
+                highlight_color: input
+                    .colors
+                    .highlight_color
+                    .unwrap_or(DEFAULT.highlight_color),
             },
         }
     }

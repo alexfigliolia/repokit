@@ -1,5 +1,6 @@
 import type { RepoKitTemplate } from "./RepoKitTemplate";
 import type { RepoKitConfig } from "./RepoKitConfig";
+import type { RepoKitCommand } from "./RepoKitCommand";
 
 export interface IRepoKitConfig extends Omit<
   Partial<RepoKitConfig>,
@@ -9,22 +10,19 @@ export interface IRepoKitConfig extends Omit<
   templates?: RepoKitTemplate[];
 }
 
-export interface IRepoKitCommand {
-  name: string;
-  owner?: string;
-  description: string;
-  commands: Record<string, ICommand>;
-}
-
 export interface ICommand {
   command: string;
   description: string;
   args?: Record<string, string>;
 }
 
-export interface ILocatedCommand extends IRepoKitCommand {
+export type IRepoKitCommand = Omit<RepoKitCommand, "owner"> & {
+  owner?: string;
+};
+
+export type ILocatedCommand = {
   location: string;
-}
+} & IRepoKitCommand;
 
 export type AsyncTask<T> = () => Promise<T>;
 
@@ -41,11 +39,6 @@ export interface RepoKitThemeColors {
   descriptionColor?: RGBString;
   errorPrefixColor?: RGBString;
   highlightColor?: RGBString;
-}
-
-export interface IRepoKitTheme {
-  name: string;
-  colors: RepoKitThemeColors;
 }
 
 export type UnwrappedBrigdeOperation<

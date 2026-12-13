@@ -95,13 +95,13 @@ impl RegisterCommand {
             Logger::error(
                 format!(
                     "A {} file already exists in this directory",
-                    Logger::with_theme(|theme| theme.highlight("Commands.ts"))
+                    Logger::with_theme(|theme| theme.error_prefix("Commands.ts"))
                 )
                 .as_str(),
             );
-            Logger::exit_with_info(format!(
+            Logger::exit_with_error(format!(
                 "You can append additional commands to the existing {} instance or export another one",
-                Logger::with_theme(|theme| theme.highlight("RepoKitCommand"))
+                Logger::with_theme(|theme| theme.error_prefix("RepoKitCommand"))
             ).as_str());
         }
         (command_path.clone(), template)
@@ -136,7 +136,7 @@ impl RegisterCommand {
         Logger::exit_with_error(&Logger::with_theme(|theme| {
             format!(
                 "I was unable to scaffold a new command definition. This usually has to do with file system permissions in your repository. If you believe this is a bug within {}, please file an issue here",
-                theme.highlight("Repokit")
+                theme.error_prefix("Repokit")
             )
         }));
     }
@@ -158,10 +158,10 @@ impl InternalExecutable for RegisterCommand {
                         return None;
                     }
                 }
-                Logger::exit_with_info(&Logger::with_theme(|theme| {
+                Logger::exit_with_error(&Logger::with_theme(|theme| {
                     format!(
-                        "A template with the name \"{}\" was not found",
-                        theme.highlight(&template_name)
+                        "A template with the name {} was not found",
+                        theme.error_prefix(&template_name)
                     )
                 }));
             }

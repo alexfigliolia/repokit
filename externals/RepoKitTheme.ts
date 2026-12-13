@@ -1,4 +1,4 @@
-import type { IRepoKitTheme, RepoKitThemeColors } from "./types";
+import type { RepoKitThemeColors } from "./types";
 
 /**
  * ## Repokit Theme
@@ -34,10 +34,10 @@ import type { IRepoKitTheme, RepoKitThemeColors } from "./types";
  * repokit themes --set my-theme
  * ```
  */
-export class RepoKitTheme implements IRepoKitTheme {
+export class RepoKitTheme {
   public readonly name: string;
   public readonly colors: RepoKitThemeColors;
-  constructor({ name, colors }: IRepoKitTheme) {
+  constructor({ name, colors }: RepoKitTheme) {
     this.name = name;
     this.colors = colors;
   }

@@ -24,12 +24,7 @@ impl Help {
         Help::log_internal_commands(internals);
         Logger::info("Execute any command by running:");
         Logger::log_file_path(&Logger::with_theme(|theme| {
-            format!(
-                "{} {} {}",
-                theme.prefix("repokit").bold(),
-                theme.command("<command>").bold(),
-                theme.arg("<args>").bold(),
-            )
+            format!("{}", theme.command("repokit <command> <args>").bold())
         }));
     }
 
@@ -153,17 +148,20 @@ impl Help {
     }
 
     pub fn log_command_usage(name: &str, sub_commands: &Vec<String>) {
-        Logger::log_file_path(&Logger::with_theme(|theme| {
-            format!(
-                "{} {} {} {}",
-                theme.prefix("repokit").bold(),
-                theme.command(name).bold(),
-                theme
-                    .sub_command(&format!("<| {} |>", sub_commands.join(" | ")))
-                    .bold(),
-                theme.arg("<args>").bold(),
-            )
-        }));
+        Logger::with_surrounding_space(|| {
+            Logger::with_theme(|theme| {
+                println!(
+                    "{}{}",
+                    Logger::indent(Some(4)),
+                    theme
+                        .command(&format!(
+                            "repokit {name} <| {} |> <args>",
+                            sub_commands.join(" | ")
+                        ))
+                        .bold()
+                );
+            })
+        });
     }
 
     fn log_command_name_and_description(

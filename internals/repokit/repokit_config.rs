@@ -15,7 +15,7 @@ use crate::{
         command_definition::CommandDefinition, repokit_command::RepoKitCommand,
         repokit_template::RepoKitTemplate,
     },
-    themes::theme_inputs::RepoKitTheme,
+    themes::{theme_colors::RepoKitTheme, theme_registry::BUILT_IN_THEMES_MAP},
     typescript_library::typescript_templates::TypeScriptTemplate,
 };
 
@@ -63,6 +63,21 @@ impl RepoKitConfig {
                 RepoKitConfig::exit_on_duplicate(&command.name, "third-party command");
             }
         }
+        memo.clear();
+        memo.shrink_to_fit();
+        for theme in &configuration.themes {
+            if !memo.insert(&theme.name) {
+                RepoKitConfig::exit_on_duplicate(&theme.name, "theme");
+            }
+            if BUILT_IN_THEMES_MAP.contains_key(&theme.name) {
+                Logger::exit_with_error(&format!(
+                    "Your configured theme {} conflicts with one of my internals. Please rename it.",
+                    Logger::with_theme(
+                        |theme_preference| theme_preference.error_prefix(&theme.name)
+                    )
+                ));
+            }
+        }
         configuration
     }
 
@@ -107,7 +122,7 @@ impl RepoKitConfig {
         Logger::exit_with_error(&Logger::with_theme(|theme| {
             format!(
                 "I've encountered two {value_type}s with the name {}. Please rename one of them.",
-                theme.highlight(name).bold()
+                theme.error_prefix(name).bold()
             )
         }));
     }

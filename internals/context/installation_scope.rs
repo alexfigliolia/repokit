@@ -114,13 +114,13 @@ impl InstallationScope {
             Logger::error(
                 format!(
                     "Please make sure you execute the {} command from a working directory or subdirectory containing an installation of {}",
-                    Logger::with_theme(|theme| theme.highlight("repokit")),
-                    Logger::with_theme(|theme| theme.highlight("@repokit/core"))
+                    Logger::with_theme(|theme| theme.error_prefix("repokit")),
+                    Logger::with_theme(|theme| theme.error_prefix("@repokit/core"))
                 )
                 .as_str(),
             );
             Logger::error(
-               format!("If you believe this to be a bug within {}, please file a bug here", Logger::with_theme(|theme| theme.highlight("Repokit"))).as_str()
+               format!("If you believe this to be a bug within {}, please file a bug here", Logger::with_theme(|theme| theme.error_prefix("Repokit"))).as_str()
             );
             Logger::log_issue_link();
         });

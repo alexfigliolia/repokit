@@ -1,11 +1,43 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::LazyLock};
 
 use crate::themes::{
-    built_in_themes::{money::MONEY, seeing_red::SEEING_RED, the_blues::THE_BLUES},
+    built_in_themes::{
+        default::DEFAULT, money::MONEY, seeing_red::SEEING_RED, the_blues::THE_BLUES,
+    },
     theme::Theme,
-    theme_colors::ThemeColors,
-    theme_inputs::{RepoKitTheme, ThemeInputColors},
+    theme_colors::RepoKitTheme,
 };
+
+pub static BUILT_IN_THEMES: LazyLock<Vec<Theme>> = LazyLock::new(|| {
+    vec![
+        Theme {
+            name: DEFAULT_THEME_NAME.to_owned(),
+            colors: DEFAULT,
+        },
+        Theme {
+            name: "seeing-red".to_owned(),
+            colors: SEEING_RED,
+        },
+        Theme {
+            name: "the-blues".to_owned(),
+            colors: THE_BLUES,
+        },
+        Theme {
+            name: "money".to_owned(),
+            colors: MONEY,
+        },
+    ]
+});
+
+pub static BUILT_IN_THEMES_MAP: LazyLock<HashMap<String, Theme>> = LazyLock::new(|| {
+    HashMap::from_iter(
+        BUILT_IN_THEMES
+            .iter()
+            .map(|theme| (theme.name.to_owned(), theme.to_owned())),
+    )
+});
+
+pub static DEFAULT_THEME_NAME: &str = "default";
 
 pub struct ThemeRegistry {
     pub theme: String,
@@ -13,15 +45,12 @@ pub struct ThemeRegistry {
     pub themes: HashMap<String, Theme>,
 }
 
-pub static DEFAULT_THEME_NAME: &str = "default";
-
 impl ThemeRegistry {
     pub fn new() -> ThemeRegistry {
-        let (default_theme_name, built_in_themes) = ThemeRegistry::built_in_themes();
         ThemeRegistry {
-            themes: HashMap::from(built_in_themes),
-            theme: default_theme_name.to_string(),
-            default_theme: default_theme_name.to_string(),
+            themes: BUILT_IN_THEMES_MAP.clone(),
+            theme: DEFAULT_THEME_NAME.to_string(),
+            default_theme: DEFAULT_THEME_NAME.to_string(),
         }
     }
 
@@ -46,9 +75,6 @@ impl ThemeRegistry {
     }
 
     pub fn register_user_theme(&mut self, theme: &RepoKitTheme) {
-        if self.themes.contains_key(&theme.name) {
-            self.on_naming_conflict(&theme.name);
-        }
         self.themes
             .insert(theme.name.clone(), Theme::from_configuration(theme));
     }
@@ -60,65 +86,5 @@ impl ThemeRegistry {
 
     pub fn has(&self, theme: &str) -> bool {
         self.themes.contains_key(theme)
-    }
-
-    fn built_in_themes() -> (String, [(String, Theme); 4]) {
-        let (default_theme_name, built_in_color_schemes) = ThemeRegistry::built_in_color_schemes();
-        (
-            default_theme_name,
-            built_in_color_schemes.map(|(name, colors)| {
-                (
-                    name.to_string(),
-                    Theme {
-                        colors,
-                        name: name.to_string(),
-                    },
-                )
-            }),
-        )
-    }
-
-    fn built_in_color_schemes() -> (String, [(&'static str, ThemeColors); 4]) {
-        (
-            DEFAULT_THEME_NAME.to_string(),
-            [
-                (DEFAULT_THEME_NAME, ThemeRegistry::create_default()),
-                ("seeing-red", SEEING_RED),
-                ("the-blues", THE_BLUES),
-                ("money", MONEY),
-            ],
-        )
-    }
-
-    fn create_default() -> ThemeColors {
-        ThemeColors::from_options(ThemeInputColors {
-            prefix_color: None,
-            command_color: None,
-            subcommand_color: None,
-            arg_color: None,
-            description_color: None,
-            error_prefix_color: None,
-            highlight_color: None,
-        })
-    }
-
-    fn on_naming_conflict(&self, name: &str) {
-        if ThemeRegistry::built_in_color_schemes()
-            .1
-            .map(|t| t.0)
-            .contains(&name)
-        {
-            println!(
-                "{}: I've discovered a theme that conflicts with one of my iternals. Please rename your {} theme",
-                self.current_theme().error_prefix("RepoKit"),
-                self.current_theme().highlight(name)
-            )
-        } else {
-            println!(
-                "{}: I've discovered two themes with the name {}. Please rename one of them",
-                self.current_theme().error_prefix("RepoKit"),
-                self.current_theme().highlight(name)
-            )
-        }
     }
 }
