@@ -7,6 +7,12 @@ import {
 
 export const RepoKit = new RepoKitConfig({
   project: "Repokit",
+  commands: {
+    lint: {
+      command: "pnpm lint:all",
+      description: "Lints all typescript and rust code",
+    },
+  },
   thirdParty: [
     new RepoKitCommand({
       name: "third-party-command",

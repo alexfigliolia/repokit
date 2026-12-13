@@ -42,10 +42,20 @@ impl Interactive {
             .prompt()
     }
 
-    pub fn prompt_arguments(&self, command_name: &str) -> Result<String, InquireError> {
+    pub fn prompt_arguments(
+        &self,
+        command_name: &str,
+        sub_command: Option<&str>,
+    ) -> Result<String, InquireError> {
+        let mut sub_command_log = "".to_string();
+        if let Some(sub_command_name) = sub_command {
+            sub_command_log = format!(" {sub_command_name}");
+        }
         let result = Text::new(&Logger::with_info_prefix(&format!(
-            "Please specify any command arguments you wish to execute {} with. You can press {} to omit arguments.\n",
+            "Please specify any command arguments you wish to execute {} {}{} with. You can press {} to omit arguments.\n",
+            Logger::with_theme(|theme| theme.highlight("repokit")),
             Logger::with_theme(|theme| theme.highlight(command_name)),
+            Logger::with_theme(|theme| theme.highlight(&sub_command_log)),
             Logger::with_theme(|theme| theme.highlight("(Enter)"))
         )))
         .with_formatter(&|v| format!("{}", v.to_owned().bold()))
@@ -102,11 +112,15 @@ impl Interactive {
             let mut arguments = "".to_owned();
             if let Some(args) = &definition.get_definition().args
                 && !args.is_empty()
-                && let Ok(args) = self.prompt_arguments(&definition.get_definition().name)
+                && let Ok(args) = self.prompt_arguments(&definition.get_definition().name, None)
             {
                 arguments = args;
             }
             let args_vector: Vec<String> = arguments.split(" ").map(|arg| arg.to_owned()).collect();
+            self.log_command(
+                &format!("repokit {}", definition.get_definition().name),
+                &arguments,
+            );
             definition.run(args_vector, internals);
             panic!();
         }
@@ -115,8 +129,9 @@ impl Interactive {
     pub fn execute_root_command(&self, command: &str) {
         RepoKitRuntime::with_runtime(|runtime| {
             if let Some(definition) = runtime.configuration.commands.get(command)
-                && let Ok(args) = self.prompt_arguments(command)
+                && let Ok(args) = self.prompt_arguments(command, None)
             {
+                self.log_command(&definition.command, &args);
                 Executor::with_stdio(format!("{} {}", definition.command, args), |cmd| {
                     cmd.current_dir(&runtime.typescript_library.install_path)
                 });
@@ -148,10 +163,14 @@ impl Interactive {
             .with_render_config(InquireTheme::create())
             .prompt()
                 && let Some(script) = definition.commands.get(sub_command.get())
-                && let Ok(args) = self.prompt_arguments(command)
+                && let Ok(args) = self.prompt_arguments(command, Some(sub_command.get()))
             {
                 let executable = format!("{} {}", script.command, args);
                 if let Some(working_dir) = Path::new(&definition.location).parent() {
+                    self.log_command(
+                        &format!("repokit {} {}", definition.name, sub_command.get()),
+                        &args,
+                    );
                     Executor::with_stdio(executable, |cmd| cmd.current_dir(working_dir));
                     Logger::info("Done!");
                     panic!();
@@ -172,6 +191,19 @@ impl Interactive {
             .iter()
             .map(|opt| BoldOption(opt.to_owned()))
             .collect()
+    }
+
+    fn log_command(&self, command: &str, args: &str) {
+        Logger::info("Running:");
+        Logger::with_surrounding_space(|| {
+            println!(
+                "{}",
+                Logger::with_theme(
+                    |theme| theme.command(&format!("{}{command} {args}", Logger::indent(None),))
+                )
+                .bold()
+            );
+        });
     }
 }
 
