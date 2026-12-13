@@ -110,7 +110,9 @@ impl Help {
 
     pub fn log_root_commands(root_commands: &HashMap<String, CommandDefinition>) {
         if root_commands.is_empty() {
-            return;
+            return Logger::info(
+                "There are no project level commands listed in your RepoKit configuration",
+            );
         }
         Logger::info("Project Level Commands:");
         Logger::with_surrounding_space(|| {
@@ -123,7 +125,7 @@ impl Help {
 
     pub fn log_templates(templates: &[RepoKitTemplate]) {
         if templates.is_empty() {
-            return;
+            return Logger::info("There are no templates configured in your RepoKit configuration");
         }
         let sorted_templates = Help::sort_templates(templates);
         Logger::info("Registered Templates:");
@@ -136,7 +138,10 @@ impl Help {
 
     pub fn log_external_commands(externals: &HashMap<String, RepoKitCommand>) {
         if externals.is_empty() {
-            return;
+            Logger::info(
+                "You have no registered commands in your repository. To register a command you can run",
+            );
+            return Logger::log_file_path("repokit register ./path/to/desired/command/location");
         }
         let sorted_externals = Help::sort_external(externals);
         Logger::info("Registered Commands:");
