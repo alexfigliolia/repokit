@@ -147,16 +147,28 @@ impl Help {
         }
     }
 
-    pub fn log_command_usage(name: &str, sub_commands: &Vec<String>) {
+    pub fn log_command_usage(command: &RepoKitCommand) {
         Logger::with_surrounding_space(|| {
             Logger::with_theme(|theme| {
+                let sub_commands: Vec<String> =
+                    command.commands.keys().map(|str| str.to_owned()).collect();
+                let mut args = "";
+                if command
+                    .commands
+                    .values()
+                    .any(|definition| definition.args.is_some())
+                {
+                    args = " <args>";
+                }
                 println!(
                     "{}{}",
                     Logger::indent(Some(4)),
                     theme
                         .command(&format!(
-                            "repokit {name} <| {} |> <args>",
-                            sub_commands.join(" | ")
+                            "repokit {} <| {} |>{}",
+                            command.name,
+                            sub_commands.join(" | "),
+                            args
                         ))
                         .bold()
                 );

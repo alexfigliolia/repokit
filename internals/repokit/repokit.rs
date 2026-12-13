@@ -1,6 +1,7 @@
 use std::{collections::HashMap, env::args, path::Path};
 
 use crate::{
+    executables::executable_meta::ExecutableMeta,
     executor::executor::Executor,
     internal_commands::{help::Help, internal_registry::InternalRegistry},
     logger::logger::Logger,
@@ -43,6 +44,7 @@ impl RepoKit {
             if let Some(script) = interface.commands.get(sub_command) {
                 let executable = format!("{} {}", script.command, args[1..].join(" "));
                 if let Some(working_dir) = Path::new(&interface.location).parent() {
+                    ExecutableMeta::registered(interface, sub_command);
                     Executor::with_stdio(executable, |cmd| cmd.current_dir(working_dir));
                     return;
                 }
@@ -125,8 +127,7 @@ impl RepoKit {
                 theme.sub_command(&command.name)
             )
         }));
-        let sub_commands: Vec<String> = command.commands.keys().map(|str| str.to_owned()).collect();
-        Help::log_command_usage(&command.name, &sub_commands);
+        Help::log_command_usage(command);
     }
 
     fn working_directory_not_found(&self, interface: &RepoKitCommand, executable: &str) {

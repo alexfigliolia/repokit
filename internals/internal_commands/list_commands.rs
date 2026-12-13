@@ -68,7 +68,6 @@ impl InternalExecutable for ListCommands {
         if scope == SCOPES[2] {
             return RepoKitRuntime::with_runtime(|runtime| {
                 if !runtime.configuration.commands.is_empty() {
-                    Logger::info("Root Commands:\n\n");
                     Help::log_root_commands(&runtime.configuration.commands)
                 } else {
                     Logger::info("There are no commands registered in your RepoKit configuration");
