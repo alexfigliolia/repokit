@@ -22,9 +22,9 @@ export class CommandParser extends TSCompiler {
       );
     }
     const pathList = paths.split(",").filter(Boolean);
-    const maxConcurrency = Math.floor((availableParallelism() / 2) * 10);
-    if (pathList.length >= maxConcurrency) {
-      return this.multiThread(root, pathList, maxConcurrency);
+    const cpus = availableParallelism();
+    if (pathList.length >= cpus * 10) {
+      return this.multiThread(root, pathList, cpus);
     }
     return FileParseResult.from<ILocatedCommand[], FileParseError>(
       pathList.flatMap(path => this.parseCommand(root, path)),
@@ -49,10 +49,11 @@ export class CommandParser extends TSCompiler {
   private static async multiThread(
     root: string,
     pathList: string[],
-    maxConcurrency: number,
+    maximumThreadCount: number,
   ) {
     const pool = new ThreadPool<ThreadArgs, ILocatedCommand[]>({
-      maxConcurrency,
+      maximumThreadCount,
+      lazySpawnThreads: false,
       workerScript: new URL(
         "./workers/ParseCommandsWorker.mjs",
         // @ts-expect-error "node assumes a common.js target when type: "module" is not specified in package.json"

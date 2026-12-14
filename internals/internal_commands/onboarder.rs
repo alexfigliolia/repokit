@@ -1,4 +1,3 @@
-
 use crate::{
     executables::{
         internal_executable::InternalExecutable,
@@ -49,7 +48,7 @@ impl InternalExecutable for Onboarder {
         );
         Logger::info(
             format!(
-                "The {} CLI will automatically detect these files and add them to its toolchain - making them available to your entire team",
+                "The {} CLI will automatically detect these files and add them to your toolchain - making them available to your entire team",
                 Logger::with_theme(|theme| theme.highlight("Repokit"))
             )
             .as_str(),

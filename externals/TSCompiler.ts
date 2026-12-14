@@ -19,13 +19,15 @@ export class TSCompiler {
       "**": "cjs",
     },
   };
+  private static compiler = register(this.compilerOptions);
+
+  static {
+    this.compiler.enabled(true);
+  }
 
   public static compile<T extends Record<string, unknown>>(path: string) {
     try {
-      const compiler = register(this.compilerOptions);
-      compiler.enabled(true);
       const result = require(path) as T;
-      compiler.enabled(false);
       return result;
     } catch (error: unknown) {
       throw FileParseResult.error<T, FileParseError>(
@@ -60,8 +62,14 @@ export class TSCompiler {
             : FileParseResult.error(error),
           restore,
         );
+      } finally {
+        this.destroy();
       }
     };
+  }
+
+  private static destroy() {
+    this.compiler.enabled(false);
   }
 
   private static toStdout<T>(
