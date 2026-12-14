@@ -46,7 +46,7 @@ impl ExecutableMeta {
                     "{}{} {} {}",
                     Logger::indent(Some(0)),
                     Logger::with_theme(|theme| theme.prefix("Definition")),
-                    Logger::with_theme(|theme| theme.highlight("file system:")),
+                    Logger::with_theme(|theme| theme.highlight("file system")),
                     Logger::with_theme(
                         |theme| theme.description(&service_location.to_string_lossy())
                     ),

@@ -65,7 +65,7 @@ impl NodeScope {
         package: &str,
         composer: impl Fn(&mut Command) -> &mut Command,
     ) -> bool {
-        Executor::with_stdio(format!("{} {package}", self.install_command), composer)
+        Executor::with_stdio(format!("{} {package}", self.install_command), composer).success()
     }
 
     fn get_typescript_version(&mut self) -> u32 {

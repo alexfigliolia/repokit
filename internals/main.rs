@@ -1,6 +1,9 @@
-use std::panic;
+use std::{panic, process::ExitCode};
 
-use crate::{post_processing::post_processor::PostProcessor, repokit::repokit::RepoKit};
+use crate::{
+    post_processing::post_processor::PostProcessor,
+    repokit::repokit::RepoKit,
+};
 
 mod argv;
 mod caches;
@@ -18,10 +21,14 @@ mod themes;
 mod typescript_library;
 mod validations;
 
-fn main() {
+fn main() -> ExitCode {
     panic::set_hook(Box::new(|_| {}));
-    let _ = panic::catch_unwind(|| {
-        RepoKit::new().invoke();
-    });
+    let result = panic::catch_unwind(|| RepoKit::new().invoke());
     PostProcessor::get().flush();
+    if let Ok(exit_code) = result
+        && let Some(code) = exit_code
+    {
+        return ExitCode::from(code as u8);
+    }
+    ExitCode::default()
 }

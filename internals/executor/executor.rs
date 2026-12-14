@@ -1,5 +1,5 @@
 use std::ffi::OsStr;
-use std::process::Command;
+use std::process::{Command, ExitStatus};
 use std::str;
 
 pub struct Executor {}
@@ -47,14 +47,14 @@ impl Executor {
     pub fn with_stdio<T: AsRef<OsStr>>(
         command: T,
         composer: impl Fn(&mut Command) -> &mut Command,
-    ) -> bool {
+    ) -> ExitStatus {
         let child = composer(&mut Executor::spawn(command))
             .spawn()
             .expect("Failed to execute");
         let output = child
             .wait_with_output()
             .expect("failed to wait on child process");
-        output.status.success()
+        output.status
     }
 
     pub fn spawn<T: AsRef<OsStr>>(program: T) -> Command {
