@@ -10,7 +10,7 @@ use crate::{
     logger::logger::Logger,
 };
 
-pub static REPOKIT_VERSION: &str = "5.5.2";
+pub static REPOKIT_VERSION: &str = "5.6.0";
 
 #[derive(Clone)]
 pub struct ListVersion {
