@@ -65,11 +65,11 @@ impl InternalExecutable for UpgradeRepoKit {
                     &runtime.typescript_library.install_path,
                 );
                 if new_version != REPOKIT_VERSION {
-                    let success = Executor::with_stdio(
+                    let status = Executor::with_stdio(
                         format!("cargo install repokit@{}", new_version),
                         |cmd| cmd,
                     );
-                    if !success {
+                    if !status.success() {
                         Logger::info(
                             "Please run the following command to complete the installation",
                         );

@@ -17,42 +17,51 @@ impl RepoKit {
         RepoKit {}
     }
 
-    pub fn invoke(&self) {
+    pub fn invoke(&self) -> Option<i32> {
         let (command, args) = self.parse();
         let internals = CommandValidations::collect_and_validate_internals();
         if let Some(internal_command) = internals.get_command(&command) {
-            return internal_command.run(args, &internals);
+            internal_command.run(args, &internals);
+            return None;
         }
-        RepoKitRuntime::with_runtime(|runtime| {
+        let root_exit_code = RepoKitRuntime::with_runtime(|runtime| {
             if let Some(root_script) = runtime.configuration.commands.get(&command) {
-                Executor::with_stdio(
+                return Executor::with_stdio(
                     format!("{} {}", root_script.command, args.join(" ")),
                     |cmd| cmd.current_dir(&runtime.typescript_library.install_path),
-                );
-                panic!();
+                )
+                .code();
             }
+            None
         });
+        if let Some(exit) = root_exit_code {
+            return Some(exit);
+        }
         let externals = CommandValidations::collect_and_validate_externals();
         CommandValidations::detect_collisions_between_internals_and_externals(
             &internals, &externals,
         );
         if let Some(interface) = externals.get(&command) {
             if args.is_empty() {
-                return self.log_external_command(interface);
+                self.log_external_command(interface);
+                return None;
             }
             let sub_command = &args[0];
             if let Some(script) = interface.commands.get(sub_command) {
                 let executable = format!("{} {}", script.command, args[1..].join(" "));
                 if let Some(working_dir) = Path::new(&interface.location).parent() {
                     ExecutableMeta::registered(interface, sub_command);
-                    Executor::with_stdio(executable, |cmd| cmd.current_dir(working_dir));
-                    return;
+                    return Executor::with_stdio(executable, |cmd| cmd.current_dir(working_dir))
+                        .code();
                 }
-                return self.working_directory_not_found(interface, &executable);
+                self.working_directory_not_found(interface, &executable);
+                return None;
             }
-            return self.subcommand_not_found(interface, sub_command);
+            self.subcommand_not_found(interface, sub_command);
+            return None;
         }
-        self.command_not_found(&command, &internals, &externals)
+        self.command_not_found(&command, &internals, &externals);
+        None
     }
 
     fn parse(&self) -> (String, Vec<String>) {
@@ -90,6 +99,11 @@ impl RepoKit {
             )
             .as_str(),
         );
+        Logger::info(&format!(
+            "You can run {} or {} to find command definitions in your toolchain",
+            Logger::with_theme(|theme| theme.command("repokit list <scope>")),
+            Logger::with_theme(|theme| theme.command("repokit search <query>")),
+        ));
     }
 
     fn subcommand_not_found(&self, command: &RepoKitCommand, sub_command: &str) {

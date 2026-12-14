@@ -39,11 +39,11 @@ impl InstallationScope {
                 )
                 .as_str(),
             );
-            let success = Executor::with_stdio(
+            let status = Executor::with_stdio(
                 format!("cargo install repokit@{}", desired_version),
                 |cmd| cmd,
             );
-            if success {
+            if status.success() {
                 PostProcessor::get().register_task(move || {
                     let argv: Vec<String> = args().collect();
                     Executor::with_stdio(format!("repokit {}", argv[1..].join(" ")), |cmd| cmd);
