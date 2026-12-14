@@ -78,7 +78,7 @@ impl CommandValidations {
             let mut map: HashMap<String, RepoKitCommand> = HashMap::new();
             for command in externals {
                 if map.contains_key(&command.name) {
-                    let original = map.get(&command.name).expect("Unknown command");
+                    let original = map.get(&command.name).unwrap();
                     CommandValidations::on_external_duplicate_collision(
                         command,
                         &original.location,
