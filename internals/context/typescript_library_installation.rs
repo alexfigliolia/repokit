@@ -14,7 +14,8 @@ use crate::{
     logger::logger::Logger,
     repokit::{repokit_command::RepoKitCommand, repokit_config::RepoKitConfig},
     typescript_library::{
-        file_parse_result::FileParseResult, typescript_commands::TypeScriptCommand,
+        file_parse_result::{FileParseError, FileParseResult},
+        typescript_commands::TypeScriptCommand,
         typescript_templates::TypeScriptTemplate,
     },
 };
@@ -149,6 +150,26 @@ impl TypeScriptLibraryInstallation {
         panic!();
     }
 
+    pub fn parse_command(&self, path: &str) -> Option<RepoKitCommand> {
+        let executable = self.resolve_command(TypeScriptCommand::ParseCommands);
+        let parse_result = self.quietly_unwrap_command_result::<Vec<RepoKitCommand>>(
+            &self.execute_with_node(&format!(
+                "{executable} --paths \"{}\" --root \"{}\"",
+                path,
+                self.install_path.to_string_lossy()
+            )),
+        );
+        if parse_result.error.is_some() {
+            return None;
+        }
+        if let Some(result) = parse_result.result
+            && let Some(command) = result.first()
+        {
+            return Some(command.to_owned());
+        }
+        None
+    }
+
     fn execute_with_node(&self, args: &str) -> String {
         Executor::exec(format!("node {args}"), |cmd| {
             cmd.current_dir(&self.install_path)
@@ -174,5 +195,27 @@ impl TypeScriptLibraryInstallation {
         }
         on_error(stdout);
         panic!();
+    }
+
+    fn quietly_unwrap_command_result<T>(&self, stdout: &str) -> FileParseResult<T>
+    where
+        T: DeserializeOwned,
+    {
+        if let Some(capture) = BRIDGE_PARSING_REGEX.captures(stdout)
+            && let Some(result) = capture.get(1)
+        {
+            let parse_result: Result<FileParseResult<T>, serde_json::Error> =
+                serde_json::from_str(result.as_str());
+            if let Ok(json) = parse_result {
+                return json;
+            }
+        }
+        FileParseResult {
+            result: None,
+            error: Some(FileParseError {
+                path: "".to_owned(),
+                message: None,
+            }),
+        }
     }
 }

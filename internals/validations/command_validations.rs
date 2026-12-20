@@ -1,11 +1,17 @@
-use std::collections::HashMap;
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{Arc, Mutex},
+};
+
+use ignore::WalkBuilder;
 
 use crate::{
     context::typescript_library_installation::CONFIG_FILE_NAME,
     executables::internal_executable_definition::InternalExecutableDefinition,
-    file_walker::file_walker::FileWalker,
+    file_walker::command_walker::TSCommandVisitorBuilder,
     internal_commands::internal_registry::{InternalCommandRegistry, InternalRegistry},
     logger::logger::Logger,
+    post_processing::post_processor::PostProcessor,
     repokit::{repokit_command::RepoKitCommand, repokit_runtime::RepoKitRuntime},
 };
 
@@ -19,15 +25,37 @@ impl CommandValidations {
     }
 
     pub fn collect_and_validate_externals() -> HashMap<String, RepoKitCommand> {
-        let walker = FileWalker::new();
-        let result = walker.get();
+        let command_paths = Arc::new(Mutex::new(Vec::new()));
+        RepoKitRuntime::with_runtime(|runtime| {
+            let mut visitor = TSCommandVisitorBuilder::new(
+                &runtime.typescript_library.install_path,
+                &command_paths,
+            );
+            WalkBuilder::new(&runtime.typescript_library.install_path)
+                .build_parallel()
+                .visit(&mut visitor);
+        });
         let externals = RepoKitRuntime::with_runtime(|runtime| {
-            runtime.typescript_library.parse_commands(&result)
+            runtime
+                .typescript_library
+                .parse_commands(&command_paths.lock().unwrap())
         });
         let all = RepoKitRuntime::with_runtime(|runtime| {
             [&externals[..], &runtime.configuration.third_party[..]].concat()
         });
-        CommandValidations::detect_collisions_between_root_commands_and_externals(&all)
+        let (commands, _) =
+            CommandValidations::detect_collisions_between_root_commands_and_externals(&all);
+        // if collisions.is_empty() {
+        PostProcessor::get().register_task(move || {
+            RepoKitRuntime::with_runtime(|runtime| {
+                runtime
+                    .caches
+                    .command_cache
+                    .cache_all(&externals, &runtime.git.head_commit_hash);
+            })
+        });
+        // }
+        commands
     }
 
     pub fn detect_collisions_between_internals_and_externals(
@@ -73,11 +101,13 @@ impl CommandValidations {
 
     fn detect_collisions_between_root_commands_and_externals(
         externals: &[RepoKitCommand],
-    ) -> HashMap<String, RepoKitCommand> {
+    ) -> (HashMap<String, RepoKitCommand>, HashSet<String>) {
         RepoKitRuntime::with_runtime(|runtime| {
+            let mut collisions = HashSet::new();
             let mut map: HashMap<String, RepoKitCommand> = HashMap::new();
             for command in externals {
                 if map.contains_key(&command.name) {
+                    collisions.insert(command.name.clone());
                     let original = map.get(&command.name).unwrap();
                     CommandValidations::on_external_duplicate_collision(
                         command,
@@ -89,7 +119,7 @@ impl CommandValidations {
                     CommandValidations::on_external_root_collision(command);
                 }
             }
-            map
+            (map, collisions)
         })
     }
 
@@ -103,7 +133,7 @@ impl CommandValidations {
         );
         Logger::info("Here's where it's located:");
         Logger::log_file_path(&command.location);
-        Logger::exit_with_info("Please rename one of these");
+        Logger::info("Please rename one of these");
     }
 
     fn on_external_duplicate_collision(command: &RepoKitCommand, collision_path: &str) {
@@ -125,6 +155,6 @@ impl CommandValidations {
             Logger::indent(None),
             Logger::with_theme(|theme| theme.highlight(&command.location))
         );
-        Logger::exit_with_info("Please rename one of these");
+        Logger::info("Please rename one of these");
     }
 }

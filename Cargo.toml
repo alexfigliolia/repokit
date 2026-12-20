@@ -15,23 +15,27 @@ name = "repokit"
 path = "internals/main.rs"
 
 [dependencies]
-jsonschema = { version = "0.53.0", default-features = false }
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.151"
+jsonschema = { version = "0.66.1", default-features = false }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 colored = "3"
-normalize-path = "0.2.1"
+normalize-path = "0.2.3"
 alphanumeric-sort = "1.5.8"
-ignore = "0.4.33"
+ignore = "0.4.35"
 regex = { version = "1.13.1", features = ["std", "unicode"] }
 shellexpand = "3.1.2"
-schemars = "1.2.2"
+schemars = "1.2.3"
 futures = "0.3.33"
-tokio = { version = "1.53.1", features = ["full", "rt-multi-thread"] }
-inquire = "0.9.4"
-inquire-derive = "0.9.4"
-sha2 = "0.11.0"
+tokio = { version = "1.54.2", features = ["full", "rt-multi-thread"] }
+inquire = "0.9.5"
+inquire-derive = "0.9.5"
+sha2 = "0.11.3"
 num_cpus = "1.17.0"
 dyn-clone = "1.0.20"
-
+directories = "6.0.0"
+rustc-hash = "2.1.5"
+dircpy = "0.3.21"
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", features = ["fs"] }
 [profile.release]
 opt-level = 3

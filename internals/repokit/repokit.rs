@@ -24,7 +24,7 @@ impl RepoKit {
             internal_command.run(args, &internals);
             return None;
         }
-        let root_exit_code = RepoKitRuntime::with_runtime(|runtime| {
+        if let Some(exit) = RepoKitRuntime::with_runtime(|runtime| {
             if let Some(root_script) = runtime.configuration.commands.get(&command) {
                 return Executor::with_stdio(
                     format!("{} {}", root_script.command, args.join(" ")),
@@ -33,42 +33,33 @@ impl RepoKit {
                 .code();
             }
             None
-        });
-        if let Some(exit) = root_exit_code {
+        }) {
             return Some(exit);
+        }
+        if let Some(cached_command) = RepoKitRuntime::with_runtime(|runtime| {
+            runtime
+                .caches
+                .command_cache
+                .read_command(&command, &runtime)
+        }) {
+            return self.execute_registered_command(&cached_command, &args);
         }
         let externals = CommandValidations::collect_and_validate_externals();
         CommandValidations::detect_collisions_between_internals_and_externals(
             &internals, &externals,
         );
         if let Some(interface) = externals.get(&command) {
-            if args.is_empty() {
-                self.log_external_command(interface);
-                return None;
-            }
-            let sub_command = &args[0];
-            if let Some(script) = interface.commands.get(sub_command) {
-                let executable = format!("{} {}", script.command, args[1..].join(" "));
-                if let Some(working_dir) = Path::new(&interface.location).parent() {
-                    ExecutableMeta::registered(interface, sub_command);
-                    return Executor::with_stdio(executable, |cmd| cmd.current_dir(working_dir))
-                        .code();
-                }
-                self.working_directory_not_found(interface, &executable);
-                return None;
-            }
-            self.subcommand_not_found(interface, sub_command);
-            return None;
+            return self.execute_registered_command(interface, &args);
         }
-        self.command_not_found(&command, &internals, &externals);
+        self.command_not_found(&command, &internals);
         None
     }
 
     fn parse(&self) -> (String, Vec<String>) {
         let argv: Vec<String> = args().collect();
         if argv.len() < 2 {
-            let (internals, externals) = self.collect_and_validate();
-            Help::list_all(&internals, &externals);
+            let (internals, _externals) = self.collect_and_validate();
+            Help::list_all(&internals);
             panic!();
         }
         let command = &argv[1];
@@ -85,13 +76,8 @@ impl RepoKit {
         (internals, externals)
     }
 
-    fn command_not_found(
-        &self,
-        command: &str,
-        internals: &InternalRegistry,
-        externals: &HashMap<String, RepoKitCommand>,
-    ) {
-        Help::list_all(internals, externals);
+    fn command_not_found(&self, command: &str, internals: &InternalRegistry) {
+        Help::list_all(internals);
         Logger::info(
             format!(
                 "I'm not aware of a command named {}",
@@ -160,5 +146,24 @@ impl RepoKit {
         Logger::info("From the parent directory of");
         Logger::log_file_path(&interface.location);
         panic!();
+    }
+
+    fn execute_registered_command(&self, command: &RepoKitCommand, args: &[String]) -> Option<i32> {
+        if args.is_empty() {
+            self.log_external_command(command);
+            return None;
+        }
+        let sub_command = &args[0];
+        if let Some(script) = command.commands.get(sub_command) {
+            let executable = format!("{} {}", script.command, args[1..].join(" "));
+            if let Some(working_dir) = Path::new(&command.location).parent() {
+                ExecutableMeta::registered(command, sub_command);
+                return Executor::with_stdio(executable, |cmd| cmd.current_dir(working_dir)).code();
+            }
+            self.working_directory_not_found(command, &executable);
+            return None;
+        }
+        self.subcommand_not_found(command, sub_command);
+        None
     }
 }

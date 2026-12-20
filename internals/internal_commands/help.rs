@@ -20,7 +20,7 @@ use crate::{
 pub struct Help;
 
 impl Help {
-    pub fn list_all(internals: &InternalRegistry, _externals: &HashMap<String, RepoKitCommand>) {
+    pub fn list_all(internals: &InternalRegistry) {
         Help::log_internal_commands(internals);
         Logger::info("Execute any command by running:");
         Logger::log_file_path(&Logger::with_theme(|theme| {

@@ -17,8 +17,8 @@ pub struct TSCommandVisitor {
     root_replacer: String,
 }
 
-static REPOKIT_IMPORT_MATCHER: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"(require\(|from[\s*]?)['"]@repokit/core["'][\)]?[;]?$"#).unwrap()
+static REPOKIT_COMMAND_DECLARATION_MATCHER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?:(?:require\(|from[\s*]?)['"]@repokit\/core["'][\)]?[;]?)$|(?:\/\/\s*#repokit\/command)"#).unwrap()
 });
 
 impl ParallelVisitor for TSCommandVisitor {
@@ -82,7 +82,7 @@ impl TSCommandVisitor {
                 }
                 continue;
             }
-            if REPOKIT_IMPORT_MATCHER.is_match(line) {
+            if REPOKIT_COMMAND_DECLARATION_MATCHER.is_match(line) {
                 return Some(path);
             }
             if !line.is_empty()
